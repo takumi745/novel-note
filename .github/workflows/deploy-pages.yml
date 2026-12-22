@@ -1,0 +1,55 @@
+name: Deploy novel site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 毎日 07:00 JST（22:00 UTC）にNotionの公開中作品を反映する
+    - cron: '0 22 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Sync novels from Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_NOVEL_DATA_SOURCE_ID: ${{ vars.NOTION_NOVEL_DATA_SOURCE_ID }}
+        run: node scripts/sync-notion-novels.mjs
+
+      - name: Prepare public files
+        run: |
+          mkdir -p _site/data
+          cp Book.html _site/
+          cp Book.html _site/index.html
+          cp data/novels.json _site/data/
+          # 既存サイトへ組み込む場合は、公開するHTML・CSS・画像・動画もここで _site へコピーする。
+          # .env、notion-server.mjs、save-to-notion.js は公開用にコピーしない。
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
