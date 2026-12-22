@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>小説ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Shippori+Mincho+B1:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2118;
+    --ink-soft:#5f4f3c;
+    --muted:#857259;
+    --paper:#fffdf4;
+    --paper-warm:#f7edd6;
+    --ground:#e6d6b6;
+    --ground-deep:#d9c49c;
+    --gold:#b9832a;
+    --tape:rgba(217,168,63,.78);
+    --line:rgba(107,82,50,.20);
+    --shadow:0 34px 64px rgba(84,60,28,.26), 0 6px 16px rgba(84,60,28,.16);
+    --shadow-sm:0 16px 34px rgba(84,60,28,.20), 0 3px 9px rgba(84,60,28,.12);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{overflow-x:clip}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
+    background:
+      radial-gradient(1100px 640px at 18% -8%, rgba(255,248,226,.9), transparent 62%),
+      linear-gradient(168deg,#ecdcbc 0%, var(--ground) 46%, var(--ground-deep) 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.42; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.34 0 0 0 0 0.18 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:44px 24px 72px}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--gold); outline-offset:3px; border-radius:4px}
+
+  /* 紙 */
+  .paper{
+    position:relative;
+    background:linear-gradient(178deg,#fffef9 0%, var(--paper) 58%, var(--paper-warm) 100%);
+    box-shadow:var(--shadow);
+  }
+  .paper > *{position:relative; z-index:1}
+
+  /* 螺旋リング */
+  .spiral{position:absolute; z-index:3; pointer-events:none; left:-16px; top:30px; bottom:30px;
+    display:flex; flex-direction:column; justify-content:space-between}
+  .spiral i{display:block; width:36px; height:20px; border:3.5px solid #28211b; border-radius:50%;
+    transform:rotate(-7deg); box-shadow:1px 2px 3px rgba(60,42,18,.32)}
+  .holes{position:absolute; top:30px; bottom:30px; left:15px; width:14px; z-index:2; pointer-events:none;
+    background:radial-gradient(circle at 7px 10px, #d8c69e 4.5px, #b39a68 5.5px, transparent 6.5px);
+    background-size:14px 54px; background-repeat:repeat-y}
+
+  /* マスキングテープ（使うのは要所だけ） */
+  .tape{position:absolute; z-index:4; pointer-events:none;
+    background:linear-gradient(180deg, rgba(232,186,84,.9), var(--tape) 58%, rgba(196,144,44,.86));
+    box-shadow:0 3px 8px rgba(84,60,28,.20);
+    clip-path:polygon(1.5% 8%, 98.5% 0%, 100% 88%, 97% 100%, 2% 96%, 0% 18%)}
+
+  .daisy{position:absolute; z-index:4; pointer-events:none; filter:drop-shadow(2px 4px 5px rgba(84,60,28,.32))}
+  .leaf{position:absolute; z-index:0; pointer-events:none; filter:blur(6px); opacity:.30; mix-blend-mode:multiply}
+
+  /* ---------- 表紙（主役） ---------- */
+  .hero{max-width:940px; margin:18px auto 0; transform:rotate(-1.1deg); padding:92px 84px 78px 108px}
+  .hero .tape{top:-16px; right:72px; width:196px; height:44px; transform:rotate(3.5deg)}
+  .hero .daisy{width:104px; right:-34px; bottom:-30px; transform:rotate(16deg)}
+  .hero .leaf{width:min(420px,70vw); top:-70px; right:-90px; transform:rotate(20deg)}
+  .hero h1{margin:0; font-size:clamp(58px,10vw,118px); font-weight:800; letter-spacing:.10em; line-height:1.12}
+  .hero .lead{max-width:36em; margin:34px 0 0; font-size:17px; line-height:2.1; color:var(--ink-soft)}
+  .hero-nav{display:flex; flex-wrap:wrap; gap:14px; margin-top:42px}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; min-height:52px;
+    padding:13px 30px; border-radius:3px; text-decoration:none; border:none;
+    font-family:"Zen Kaku Gothic New",sans-serif; font-weight:700; font-size:15px; letter-spacing:.05em;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .btn-dark{background:var(--ink); color:#fdf6e3; box-shadow:3px 4px 0 rgba(185,131,42,.8)}
+  .btn-dark:hover{transform:translate(-1px,-2px); box-shadow:5px 7px 0 rgba(185,131,42,.8)}
+  .btn-ghost{background:transparent; color:var(--ink); border:1.5px solid rgba(90,64,32,.55)}
+  .btn-ghost:hover{transform:translateY(-2px); background:rgba(255,253,243,.7)}
+  .hero .count{margin:44px 0 0; font-family:"Zen Kaku Gothic New",sans-serif; font-size:13px; color:var(--muted); letter-spacing:.06em}
+  .hero .count b{font-size:20px; color:var(--ink); margin-right:4px}
+
+  /* ---------- セクション見出し ---------- */
+  section{margin-top:132px; scroll-margin-top:24px}
+  .sec-head{max-width:640px; margin-bottom:52px}
+  .sec-head h2{margin:0; font-size:clamp(34px,5.4vw,52px); font-weight:800; letter-spacing:.08em; line-height:1.3}
+  .sec-head p{margin:18px 0 0; font-size:15.5px; line-height:2; color:var(--ink-soft)}
+
+  /* ---------- 目次：一編だけ大きく、残りは索引 ---------- */
+  .featured{
+    display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:56px; align-items:center;
+    width:100%; text-align:left; border:none; padding:52px 56px 52px 76px; margin-bottom:72px;
+    transform:rotate(.55deg); transition:transform .22s ease, box-shadow .22s ease;
+  }
+  .featured:hover,.featured:focus-visible{transform:rotate(0deg) translateY(-4px)}
+  .featured.just-added{animation:settle 1s ease}
+  @keyframes settle{0%{transform:rotate(2deg) translateY(-22px)}55%{transform:rotate(-.8deg) translateY(3px)}100%{transform:rotate(.55deg) translateY(0)}}
+  .cover{position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 0 0 1px rgba(44,33,23,.14), 0 14px 28px rgba(84,60,28,.26)}
+  .cover::after{content:""; position:absolute; inset:0;
+    background:linear-gradient(105deg, rgba(255,255,255,.16) 0%, transparent 36%, rgba(60,40,16,.12) 100%)}
+  .cover .motif{width:44%; height:auto; opacity:.92}
+  .cover .cover-title{position:absolute; left:20px; right:20px; bottom:16px; z-index:2;
+    font-weight:800; letter-spacing:.08em; line-height:1.5; color:#fffaf0;
+    text-shadow:0 1px 6px rgba(30,20,8,.5)}
+  .featured .cover{aspect-ratio:4/4.6; max-height:460px; width:100%}
+  .featured .cover .cover-title{font-size:24px}
+  .sample-note{font-family:"Zen Kaku Gothic New",sans-serif; font-size:12.5px; letter-spacing:.1em; color:var(--gold); margin:0 0 14px; font-weight:700}
+  .featured h3{margin:0; font-size:clamp(30px,4.4vw,42px); font-weight:800; letter-spacing:.06em; line-height:1.45}
+  .meta{font-family:"Zen Kaku Gothic New",sans-serif; font-size:13px; letter-spacing:.07em; color:var(--muted); margin:16px 0 0}
+  .featured .synopsis{margin:24px 0 0; font-size:16px; line-height:2.1; color:var(--ink-soft)}
+  .read-link{display:inline-block; margin-top:32px; font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:700; font-size:14.5px; letter-spacing:.06em; color:var(--ink);
+    border-bottom:2px solid var(--gold); padding-bottom:3px}
+
+  .index{border-top:1px solid var(--line)}
+  .row{
+    display:grid; grid-template-columns:76px minmax(0,1fr) auto; gap:28px; align-items:center;
+    width:100%; text-align:left; background:transparent; border:none;
+    border-bottom:1px solid var(--line); padding:30px 10px; min-height:44px;
+    transition:background .18s ease, padding-left .18s ease;
+  }
+  .row:hover,.row:focus-visible{background:rgba(255,253,243,.55); padding-left:20px}
+  .row .cover{width:76px; height:96px; box-shadow:0 8px 16px rgba(84,60,28,.22)}
+  .row .cover .motif{width:52%}
+  .row h3{margin:0; font-size:21px; font-weight:800; letter-spacing:.05em; line-height:1.5}
+  .row .meta{margin-top:6px; font-size:12.5px}
+  .row .synopsis{margin:8px 0 0; font-size:14px; line-height:1.9; color:var(--ink-soft)}
+  .row .sample-note{margin:0; white-space:nowrap}
+
+  /* ---------- 登録 ---------- */
+  .register-grid{display:grid; grid-template-columns:minmax(0,7fr) minmax(0,4fr); gap:64px; align-items:start}
+  .form-note{transform:rotate(.6deg); padding:56px 56px 48px 80px}
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:30px 36px}
+  .field{display:flex; flex-direction:column; gap:9px}
+  .field.full{grid-column:1/-1}
+  .field label{font-family:"Zen Kaku Gothic New",sans-serif; font-size:13px; font-weight:700; letter-spacing:.1em; color:var(--ink-soft)}
+  .field label .req{color:var(--gold); margin-left:6px; font-size:11px}
+  .field input[type="text"],.field input[type="date"],.field textarea{
+    min-height:50px; padding:11px 14px; border:none; border-bottom:2px solid rgba(107,82,50,.45);
+    background:rgba(255,255,255,.5); color:var(--ink); border-radius:3px 3px 0 0; font-size:16px; width:100%;
+  }
+  .field textarea{min-height:82px; resize:vertical; line-height:1.8}
+  .field input:focus,.field textarea:focus{outline:none; border-bottom-color:var(--gold); background:rgba(255,252,238,.95)}
+  .file-drop{display:flex; align-items:center; gap:14px; min-height:58px; padding:12px 16px; cursor:pointer;
+    border:2px dashed rgba(107,82,50,.5); border-radius:4px; background:rgba(255,255,255,.4);
+    font-family:"Zen Kaku Gothic New",sans-serif; font-size:14px; color:var(--ink-soft)}
+  .file-drop:hover{background:rgba(255,252,238,.9)}
+  .file-drop .file-btn{background:var(--ink); color:#fdf6e3; padding:9px 16px; border-radius:3px; font-weight:700; font-size:13px; white-space:nowrap}
+  .file-drop input{position:absolute; opacity:0; width:1px; height:1px}
+  .file-drop:focus-within{outline:3px solid var(--gold); outline-offset:3px}
+  .swatches{display:flex; flex-wrap:wrap; gap:12px; padding-top:4px}
+  .swatches label{cursor:pointer; position:relative}
+  .swatches input{position:absolute; opacity:0; width:1px; height:1px}
+  .swatch{display:flex; align-items:center; justify-content:center; width:54px; height:54px; border-radius:50%;
+    border:3px solid rgba(255,253,243,.9); box-shadow:0 4px 10px rgba(84,60,28,.26);
+    font-family:"Zen Kaku Gothic New",sans-serif; font-size:11px; font-weight:700; color:#fffaf0;
+    text-shadow:0 1px 3px rgba(30,20,8,.55); transition:transform .15s ease}
+  .swatches label:hover .swatch{transform:translateY(-3px)}
+  .swatches input:checked + .swatch{outline:3px solid var(--ink); outline-offset:3px}
+  .swatches input:focus-visible + .swatch{outline:3px solid var(--gold); outline-offset:3px}
+  .form-foot{margin-top:40px}
+  .unconnected{font-family:"Zen Kaku Gothic New",sans-serif; font-size:12.5px; line-height:1.9; color:var(--muted); margin:20px 0 0; max-width:34em}
+  .form-error{display:none; margin:22px 0 0; padding:13px 16px; background:rgba(163,64,44,.09);
+    border:1px dashed rgba(163,64,44,.5); color:#8c3524; font-family:"Zen Kaku Gothic New",sans-serif; font-size:14px; border-radius:4px}
+  .form-error.show{display:block}
+
+  /* 表紙プレビュー：選んだ色と題名がそのまま見える */
+  .preview{position:sticky; top:36px; padding-top:8px}
+  .preview p{font-family:"Zen Kaku Gothic New",sans-serif; font-size:13px; font-weight:700; letter-spacing:.1em; color:var(--ink-soft); margin:0 0 18px}
+  .preview .cover{aspect-ratio:4/4.8; width:min(280px,100%); transform:rotate(-1.6deg); box-shadow:var(--shadow-sm)}
+  .preview .cover .cover-title{font-size:21px}
+  .preview .tape{top:-12px; left:50%; width:110px; height:32px; transform:translateX(-50%) rotate(-3deg)}
+
+  /* ---------- 締め ---------- */
+  .thanks{max-width:760px; margin:0 auto; text-align:center; padding:84px 40px 76px; transform:rotate(-.7deg)}
+  .thanks .tape{top:-15px; left:50%; width:200px; height:42px; transform:translateX(-50%) rotate(-2deg)}
+  .thanks .daisy{width:76px; right:-26px; bottom:-22px; transform:rotate(20deg)}
+  .thanks .script{font-family:"Caveat",cursive; font-weight:600; font-size:clamp(58px,9vw,92px); line-height:1.1; margin:0}
+  .thanks p{max-width:30em; margin:26px auto 0; line-height:2.1; color:var(--ink-soft); font-size:15.5px}
+  .thanks .btn{margin-top:38px}
+  footer{margin-top:76px; text-align:center; font-family:"Zen Kaku Gothic New",sans-serif;
+    font-size:12px; letter-spacing:.16em; color:var(--muted)}
+
+  /* ---------- 詳細 ---------- */
+  .overlay{position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    padding:22px 16px calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:rgba(52,38,20,.55); backdrop-filter:blur(3px)}
+  .overlay.open{display:flex}
+  .detail{width:min(660px,100%); max-height:92dvh; overflow-y:auto; transform:rotate(-.5deg); padding:50px 52px 44px 76px}
+  .detail .cover{height:220px; margin-bottom:30px}
+  .detail .cover .motif{width:110px}
+  .detail .cover .cover-title{font-size:20px}
+  .detail h3{margin:0; font-size:30px; font-weight:800; letter-spacing:.06em; line-height:1.45}
+  .detail .body-text{line-height:2.15; color:var(--ink-soft); font-size:15.5px; margin:22px 0 0}
+  .detail .pdf-row{margin-top:34px}
+  .detail .pdf-note{font-family:"Zen Kaku Gothic New",sans-serif; font-size:12.5px; color:var(--muted); line-height:1.9; margin:16px 0 0; max-width:30em}
+  .close-btn{position:absolute; top:14px; right:14px; z-index:6; width:46px; height:46px; border-radius:50%;
+    border:1.5px solid rgba(90,64,32,.5); background:rgba(255,253,243,.94); font-size:20px; line-height:1; color:var(--ink);
+    transition:transform .25s ease}
+  .close-btn:hover{transform:rotate(90deg)}
+
+  .toast{position:fixed; left:50%; z-index:60; pointer-events:none; opacity:0; visibility:hidden;
+    bottom:calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:max-content; max-width:min(560px, calc(100vw - 32px));
+    transform:translate(-50%,calc(100% + 36px)) rotate(-2.4deg);
+    background:linear-gradient(180deg, rgba(232,186,84,.94), var(--tape));
+    box-shadow:0 10px 24px rgba(84,60,28,.3);
+    clip-path:polygon(1% 6%, 99% 0%, 100% 90%, 97% 100%, 2% 96%, 0% 16%);
+    font-family:"Zen Kaku Gothic New",sans-serif; font-weight:700; font-size:14px; line-height:1.65; color:#241a0e;
+    padding:16px 34px 18px; text-align:center; overflow-wrap:anywhere}
+  .toast.show{visibility:visible; opacity:1; transform:translate(-50%,0) rotate(-1.2deg);
+    animation:toast-in .68s cubic-bezier(.22,1.36,.36,1) both}
+  .toast.hide{visibility:visible; opacity:0;
+    transform:translate(-50%,calc(100% + 36px)) rotate(-2.4deg);
+    animation:toast-out .34s ease-in both}
+  @keyframes toast-in{
+    0%{opacity:0; transform:translate(-50%,calc(100% + 36px)) rotate(-2.4deg)}
+    58%{opacity:1; transform:translate(-50%,-12px) rotate(-.4deg)}
+    76%{transform:translate(-50%,5px) rotate(-1.5deg)}
+    88%{transform:translate(-50%,-3px) rotate(-1deg)}
+    100%{opacity:1; transform:translate(-50%,0) rotate(-1.2deg)}
+  }
+  @keyframes toast-out{
+    from{opacity:1; transform:translate(-50%,0) rotate(-1.2deg)}
+    to{opacity:0; transform:translate(-50%,calc(100% + 36px)) rotate(-2.4deg)}
+  }
+
+  @media (max-width:860px){
+    .register-grid{grid-template-columns:1fr; gap:52px}
+    .preview{position:static; display:flex; flex-direction:column; align-items:center}
+    .preview .cover{width:min(240px,72vw)}
+  }
+  @media (max-width:620px){
+    .wrap{padding:26px 16px 60px}
+    .hero{padding:64px 20px 56px 52px; transform:rotate(-.8deg)}
+    .hero h1{font-size:43px; letter-spacing:.05em; white-space:nowrap}
+    .hero .lead{font-size:15.5px; margin-top:26px}
+    .hero .count{max-width:72%}
+    .hero .tape{width:132px; height:36px; right:26px}
+    .hero .daisy{width:56px; right:16px; bottom:16px}
+    .hero .leaf{display:none}
+    .hero-nav .btn{flex:1 1 100%}
+    section{margin-top:92px}
+    .sec-head{margin-bottom:40px}
+    .featured{grid-template-columns:1fr; gap:34px; padding:40px 26px 40px 56px; margin-bottom:52px}
+    .featured .cover{aspect-ratio:4/3.4; max-height:none}
+    .row{grid-template-columns:60px minmax(0,1fr); gap:20px; padding:26px 4px}
+    .row:hover,.row:focus-visible{padding-left:10px}
+    .row .cover{width:60px; height:76px}
+    .row .sample-note{grid-column:2}
+    .row h3{font-size:19px}
+    .form-note{padding:46px 24px 40px 56px}
+    .form-grid{grid-template-columns:1fr}
+    .thanks{padding:64px 26px 58px}
+    .thanks .daisy{width:56px; right:14px; bottom:14px}
+    .detail{padding:44px 24px 38px 56px}
+    .detail h3{font-size:24px}
+    .spiral{left:-12px}
+    .spiral i{width:29px; height:17px}
+    .holes{left:10px}
+    .toast{bottom:calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      max-width:calc(100vw - 32px); padding:15px 24px 17px; font-size:13.5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms !important; transition-duration:.01ms !important}
+    .toast,.toast.show,.toast.hide{animation:none !important; transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="daisy" viewBox="0 0 120 120">
+      <g fill="#fffdf6" stroke="#d9c9a3" stroke-width="1.4">
+        <ellipse cx="60" cy="26" rx="11" ry="24"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(36 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(72 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(108 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(144 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(180 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(216 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(252 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(288 60 60)"/>
+        <ellipse cx="60" cy="26" rx="11" ry="24" transform="rotate(324 60 60)"/>
+      </g>
+      <circle cx="60" cy="60" r="15" fill="#e3a93c"/>
+      <circle cx="60" cy="60" r="15" fill="none" stroke="#b9832a" stroke-width="1.6"/>
+      <g fill="#b9832a" opacity=".65">
+        <circle cx="54" cy="55" r="2"/><circle cx="63" cy="52" r="1.7"/><circle cx="67" cy="61" r="2"/>
+        <circle cx="58" cy="66" r="1.7"/><circle cx="51" cy="63" r="1.5"/>
+      </g>
+    </symbol>
+    <symbol id="leafshadow" viewBox="0 0 300 300">
+      <g fill="#4c3a20">
+        <path d="M150 290 C140 190 130 90 60 10 C130 40 175 130 168 290 Z"/>
+        <path d="M165 290 C175 180 205 80 285 25 C215 30 165 120 155 290 Z"/>
+        <path d="M155 290 C150 210 110 130 15 95 C85 85 150 160 162 290 Z"/>
+      </g>
+    </symbol>
+    <symbol id="motif-moon" viewBox="0 0 120 120">
+      <path d="M82 14 A48 48 0 1 0 106 84 A38 38 0 1 1 82 14Z" fill="#f6e7bd"/>
+      <g fill="#fff6da"><circle cx="88" cy="30" r="3"/><circle cx="100" cy="52" r="2.2"/><circle cx="76" cy="16" r="2"/></g>
+      <path d="M14 104 Q40 92 62 102 T112 100" stroke="#f6e7bd" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="motif-sea" viewBox="0 0 120 120">
+      <circle cx="84" cy="34" r="17" fill="#f6e7bd"/>
+      <g stroke="#fdf3d8" stroke-width="4" fill="none" stroke-linecap="round">
+        <path d="M8 66 Q26 54 44 66 T80 66 T116 66"/>
+        <path d="M8 86 Q26 74 44 86 T80 86 T116 86" opacity=".75"/>
+        <path d="M8 104 Q26 94 44 104 T80 104 T116 104" opacity=".5"/>
+      </g>
+      <path d="M30 52 L58 52 L50 62 L38 62 Z" fill="#fdf3d8"/><path d="M44 52 L44 30 L58 48 Z" fill="#fdf3d8"/>
+    </symbol>
+    <symbol id="motif-letter" viewBox="0 0 120 120">
+      <rect x="14" y="34" width="92" height="60" rx="4" fill="#fdf6e0"/>
+      <path d="M14 38 L60 72 L106 38" stroke="#b9832a" stroke-width="4" fill="none"/>
+      <circle cx="88" cy="82" r="11" fill="#a3402c"/><path d="M83 82 l4 4 l7 -8" stroke="#fdf6e0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <g stroke="#c9a869" stroke-width="3" stroke-linecap="round"><path d="M26 84 h34"/><path d="M26 76 h22"/></g>
+    </symbol>
+    <symbol id="motif-train" viewBox="0 0 120 120">
+      <rect x="26" y="18" width="68" height="62" rx="12" fill="#fdf3d8"/>
+      <rect x="36" y="30" width="48" height="26" rx="5" fill="#7d94a8"/>
+      <circle cx="42" cy="68" r="6" fill="#d9a83f"/><circle cx="78" cy="68" r="6" fill="#d9a83f"/>
+      <path d="M34 104 L52 82 M86 104 L68 82 M28 96 h64" stroke="#fdf3d8" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="motif-tree" viewBox="0 0 120 120">
+      <path d="M60 108 L60 58" stroke="#5d4226" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#fdf0cd"><circle cx="60" cy="36" r="26"/><circle cx="36" cy="50" r="18"/><circle cx="84" cy="50" r="18"/></g>
+      <g fill="#e8b7a0"><circle cx="48" cy="30" r="4"/><circle cx="72" cy="42" r="4"/><circle cx="60" cy="52" r="3.4"/><circle cx="38" cy="52" r="3"/></g>
+      <path d="M22 108 Q60 98 98 108" stroke="#fdf0cd" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="motif-key" viewBox="0 0 120 120">
+      <circle cx="42" cy="44" r="24" fill="none" stroke="#f6e7bd" stroke-width="9"/>
+      <path d="M58 60 L100 102 M84 86 l14 -6 M94 96 l12 -5" stroke="#f6e7bd" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <circle cx="42" cy="44" r="6" fill="#f6e7bd"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <!-- 表紙 -->
+  <header class="paper hero">
+    <svg class="leaf" aria-hidden="true"><use href="#leafshadow"/></svg>
+    <div class="spiral" data-rings="12" aria-hidden="true"></div>
+    <div class="holes" aria-hidden="true"></div>
+    <span class="tape" aria-hidden="true"></span>
+    <svg class="daisy" aria-hidden="true"><use href="#daisy"/></svg>
+
+    <h1>小説ノート</h1>
+    <p class="lead">友達の書いた小説を集めて、一冊のノートに綴じていく場所です。表紙を貼って、日付を書き添えて、ページをめくるように読めます。</p>
+    <nav class="hero-nav" aria-label="ページ内案内">
+      <a class="btn btn-dark" href="#stories">作品を見る</a>
+      <a class="btn btn-ghost" href="#register">新しい小説を登録する</a>
+    </nav>
+    <p class="count">いま綴じられているのは <b id="count-num">6</b>編（見本のサンプル作品です）</p>
+  </header>
+
+  <!-- 目次 -->
+  <section id="stories" aria-labelledby="stories-heading">
+    <div class="sec-head">
+      <h2 id="stories-heading">綴じられた物語</h2>
+      <p>一編ずつ表紙とあらすじを添えた目次です。気になる作品を選ぶと、そのページが開きます。いま並んでいるのは、見本として置いたサンプル作品です。</p>
+    </div>
+    <div id="story-list"></div>
+  </section>
+
+  <!-- 登録 -->
+  <section id="register" aria-labelledby="register-heading">
+    <div class="sec-head">
+      <h2 id="register-heading">新しい小説を綴じる</h2>
+      <p>タイトルと作者名を書いて、表紙の色を選んでください。綴じると、目次の一番上に新しいページとして加わります。</p>
+    </div>
+
+    <div class="register-grid">
+      <form class="paper form-note" id="register-form" novalidate>
+        <div class="spiral" data-rings="12" aria-hidden="true"></div>
+        <div class="holes" aria-hidden="true"></div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-title">タイトル<span class="req">必須</span></label>
+            <input type="text" id="f-title" name="title" placeholder="例：夕凪の駅で" maxlength="60" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-author">作者名<span class="req">必須</span></label>
+            <input type="text" id="f-author" name="author" placeholder="ペンネームで大丈夫です" maxlength="40" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-date">作成日</label>
+            <input type="date" id="f-date" name="date">
+          </div>
+          <div class="field">
+            <label>表紙の色</label>
+            <div class="swatches" id="swatches" role="radiogroup" aria-label="表紙の色"></div>
+          </div>
+          <div class="field full">
+            <label for="f-synopsis">あらすじ（一文・任意）</label>
+            <textarea id="f-synopsis" name="synopsis" maxlength="140" placeholder="どんな物語か、一文だけ書き添えてみてください。"></textarea>
+          </div>
+          <div class="field full">
+            <label>小説PDF</label>
+            <label class="file-drop" for="f-pdf">
+              <span class="file-btn">PDFを選ぶ</span>
+              <span id="file-name">まだ選ばれていません</span>
+              <input type="file" id="f-pdf" name="pdf" accept="application/pdf,.pdf">
+            </label>
+          </div>
+        </div>
+
+        <p class="form-error" id="form-error" role="alert"></p>
+
+        <div class="form-foot">
+          <button type="submit" class="btn btn-dark">ノートに綴じる</button>
+          <p class="unconnected">中継サーバーが起動していれば、PDFはGoogleドライブへ、作品情報はNotion「小説目録」へ保存されます（公開状態は「準備中」）。起動していない場合は、この画面の中だけで表示されます。</p>
+        </div>
+      </form>
+
+      <div class="preview" aria-hidden="true">
+        <p>表紙の見え方</p>
+        <div style="position:relative">
+          <span class="tape"></span>
+          <div class="cover" id="preview-cover">
+            <svg class="motif"><use href="#motif-moon" id="preview-motif"/></svg>
+            <span class="cover-title" id="preview-title">タイトル</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 締め -->
+  <section aria-labelledby="thanks-heading">
+    <div class="paper thanks">
+      <span class="tape" aria-hidden="true"></span>
+      <svg class="daisy" aria-hidden="true"><use href="#daisy"/></svg>
+      <h2 class="script" id="thanks-heading">Thank You</h2>
+      <p>ノートを最後までめくってくれて、ありがとうございました。次の物語が綴じられる日まで、このページにデイジーを挟んでおきます。</p>
+      <a class="btn btn-ghost" href="#stories">もう一度、目次から読む</a>
+    </div>
+  </section>
+
+  <footer>小説ノート</footer>
+</div>
+
+<!-- 詳細 -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+  <article class="paper detail">
+    <div class="spiral" data-rings="11" aria-hidden="true"></div>
+    <div class="holes" aria-hidden="true"></div>
+    <button type="button" class="close-btn" id="close-btn" aria-label="閉じる">×</button>
+    <div id="detail-content"></div>
+  </article>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  document.querySelectorAll(".spiral").forEach(function(el){
+    var n = parseInt(el.getAttribute("data-rings") || "10", 10);
+    for (var i = 0; i < n; i++) el.appendChild(document.createElement("i"));
+  });
+
+  var COLORS = [
+    { id:"brick",  name:"煉瓦",   bg:"#9c5138" },
+    { id:"indigo", name:"藍",     bg:"#3d546e" },
+    { id:"moss",   name:"深緑",   bg:"#4c6244" },
+    { id:"ochre",  name:"黄土",   bg:"#b98a36" },
+    { id:"plum",   name:"葡萄酒", bg:"#6b3f4a" },
+    { id:"sepia",  name:"焦茶",   bg:"#75552f" }
+  ];
+  var MOTIFS = ["motif-moon","motif-sea","motif-letter","motif-train","motif-tree","motif-key"];
+
+  var stories = [
+    { title:"月明かりの郵便局", author:"青葉 栞", date:"2026-11-02", color:"indigo", motif:"motif-moon", sample:true,
+      synopsis:"真夜中だけ開く郵便局に、宛先のない手紙が一通届く。",
+      body:"終電の過ぎた駅前で、昼間は空き店舗のはずの場所に灯りがともっていた。差出人のいない手紙を受け取った夜勤の青年は、宛先を探すうちに、十年前に言えなかった一言と向き合うことになる。静かな夜と、少しだけ不思議な配達の物語。" },
+    { title:"夕凪の駅で", author:"潮見 凪", date:"2026-10-18", color:"ochre", motif:"motif-train", sample:true,
+      synopsis:"海沿いの無人駅で、十年ぶりに再会した二人の一時間。",
+      body:"夕方の光がホームを金色に染めるころ、帰省中の彼女は懐かしい横顔を見つける。次の列車までのわずかな時間に、言いそびれたままの言葉が少しずつほどけていく。短い再会を丁寧に描いた一編。" },
+    { title:"桜の木の下の約束", author:"花守 つむぎ", date:"2026-04-05", color:"plum", motif:"motif-tree", sample:true,
+      synopsis:"卒業の日に交わした約束を、桜が咲くたび思い出す。",
+      body:"校庭の桜の下で交わした他愛のない約束は、大人になるにつれて形を変えていった。それでも春が来るたび、彼女は同じ場所に立ち、変わらないものと変わっていくものの両方を確かめる。" },
+    { title:"古い鍵と屋根裏部屋", author:"蔵元 律", date:"2026-08-21", color:"sepia", motif:"motif-key", sample:true,
+      synopsis:"祖母の家で見つけた鍵が、家族の知らない夏を開く。",
+      body:"遺品整理の最中に見つけた真鍮の鍵。屋根裏部屋の奥のトランクには、若き日の祖母が書きためた日記と、誰にも話さなかった旅の記録が眠っていた。家族の歴史をたどるミステリー風味の物語。" },
+    { title:"波の音がする手紙", author:"潮見 凪", date:"2026-07-14", color:"moss", motif:"motif-sea", sample:true,
+      synopsis:"海辺の町を離れた友人へ、毎夏一通だけ届く絵はがき。",
+      body:"宛名はいつも同じで、文面はたった一行。十年続いた絵はがきの差出人を探して、主人公は夏の海辺の町へ帰る。潮の香りと、言葉少なな優しさの物語。" },
+    { title:"配達されない招待状", author:"青葉 栞", date:"2026-12-01", color:"brick", motif:"motif-letter", sample:true,
+      synopsis:"届くはずのない招待状が、止まっていた時間を動かす。",
+      body:"引っ越したばかりの部屋に届いた、見覚えのない名前宛ての招待状。差出人を探す小さな旅の先で、主人公は自分の新しい暮らしの始まりを見つける。" }
+  ];
+
+  var list = document.getElementById("story-list");
+  var countNum = document.getElementById("count-num");
+
+  function colorOf(id){
+    for (var i = 0; i < COLORS.length; i++) if (COLORS[i].id === id) return COLORS[i];
+    return COLORS[0];
+  }
+  function fmtDate(iso){
+    if (!iso) return "日付未記入";
+    var p = iso.split("-");
+    if (p.length !== 3) return iso;
+    return p[0] + "年" + parseInt(p[1],10) + "月" + parseInt(p[2],10) + "日";
+  }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function coverHTML(story, withTitle){
+    return '<span class="cover" style="background:' + colorOf(story.color).bg + '">' +
+      '<svg class="motif" aria-hidden="true"><use href="#' + story.motif + '"/></svg>' +
+      (withTitle ? '<span class="cover-title">' + esc(story.title) + '</span>' : '') +
+      '</span>';
+  }
+  function labelOf(story){ return story.sample ? "サンプル作品" : "新しく綴じた作品"; }
+
+  function render(){
+    var first = stories[0];
+    var html =
+      '<button type="button" class="paper featured" data-index="0" aria-label="「' + esc(first.title) + '」を開く">' +
+        '<span class="spiral" data-rings="12" aria-hidden="true"></span>' +
+        '<span class="holes" aria-hidden="true"></span>' +
+        coverHTML(first, true) +
+        '<span>' +
+          '<span class="sample-note" style="display:block">' + labelOf(first) + '</span>' +
+          '<h3>' + esc(first.title) + '</h3>' +
+          '<span class="meta" style="display:block">' + esc(first.author) + '　／　' + fmtDate(first.date) + '</span>' +
+          '<span class="synopsis" style="display:block">' + esc(first.synopsis) + '</span>' +
+          '<span class="read-link">この作品を読む</span>' +
+        '</span>' +
+      '</button>' +
+      '<div class="index">' +
+      stories.slice(1).map(function(story, i){
+        return '<button type="button" class="row" data-index="' + (i + 1) + '" aria-label="「' + esc(story.title) + '」を開く">' +
+          coverHTML(story, false) +
+          '<span>' +
+            '<h3>' + esc(story.title) + '</h3>' +
+            '<span class="meta" style="display:block">' + esc(story.author) + '　／　' + fmtDate(story.date) + '</span>' +
+            '<span class="synopsis" style="display:block">' + esc(story.synopsis) + '</span>' +
+          '</span>' +
+          '<span class="sample-note">' + labelOf(story) + '</span>' +
+        '</button>';
+      }).join("") +
+      '</div>';
+    list.innerHTML = html;
+    list.querySelectorAll(".spiral:empty").forEach(function(el){
+      var n = parseInt(el.getAttribute("data-rings") || "12", 10);
+      for (var i = 0; i < n; i++) el.appendChild(document.createElement("i"));
+    });
+    countNum.textContent = stories.length;
+    list.querySelectorAll("[data-index]").forEach(function(el){
+      el.addEventListener("click", function(){
+        openDetail(stories[parseInt(el.getAttribute("data-index"), 10)]);
+      });
+    });
+  }
+
+  /* 詳細 */
+  var overlay = document.getElementById("overlay");
+  var detailContent = document.getElementById("detail-content");
+  var closeBtn = document.getElementById("close-btn");
+  var lastFocus = null;
+
+  function openDetail(story){
+    lastFocus = document.activeElement;
+    detailContent.innerHTML =
+      coverHTML(story, true) +
+      '<p class="sample-note">' + labelOf(story) + '</p>' +
+      '<h3 id="detail-title">' + esc(story.title) + '</h3>' +
+      '<p class="meta">作者：' + esc(story.author) + '　／　作成日：' + fmtDate(story.date) +
+        (story.pdfName ? '　／　PDF：' + esc(story.pdfName) : '') + '</p>' +
+      '<p class="body-text">' + esc(story.body || story.synopsis) + '</p>' +
+      '<div class="pdf-row">' +
+        '<button type="button" class="btn btn-dark" id="pdf-btn">PDFで読む</button>' +
+        '<p class="pdf-note">Googleドライブ・Notionとはまだ接続されていないため、PDFは開けません。接続後はここから本文が開きます。</p>' +
+      '</div>';
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    closeBtn.focus();
+    document.getElementById("pdf-btn").addEventListener("click", function(){
+      if (story.url) { window.open(story.url, "_blank", "noopener"); } else { showToast("PDFはまだ接続されていません"); }
+    });
+  }
+  function closeDetail(){
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  closeBtn.addEventListener("click", closeDetail);
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) closeDetail(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeDetail();
+  });
+
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  var toastHideTimer = null;
+  /* 保存先を接続したら、この文言を「PDFを保存しました」に差し替える */
+  var PDF_STATUS_TOAST = "PDFを受け取りました。保存先は未接続のため、この画面の中だけで表示されます";
+  function showToast(msg, duration){
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    toast.textContent = msg;
+    toast.classList.remove("show", "hide");
+    void toast.offsetWidth; /* 連続表示でも入場アニメーションを最初から再生する */
+    toast.classList.add("show");
+    toastTimer = setTimeout(function(){
+      toast.classList.remove("show");
+      toast.classList.add("hide");
+      toastHideTimer = setTimeout(function(){ toast.classList.remove("hide"); }, 380);
+    }, duration || 3600);
+  }
+
+  /* 表紙色とプレビュー */
+  var form = document.getElementById("register-form");
+  var swatches = document.getElementById("swatches");
+  swatches.innerHTML = COLORS.map(function(c, i){
+    return '<label><input type="radio" name="color" value="' + c.id + '"' + (i === 0 ? " checked" : "") + '>' +
+      '<span class="swatch" style="background:' + c.bg + '">' + c.name + '</span></label>';
+  }).join("");
+
+  var previewCover = document.getElementById("preview-cover");
+  var previewTitle = document.getElementById("preview-title");
+  var previewMotif = document.getElementById("preview-motif");
+  var titleInput = document.getElementById("f-title");
+  function updatePreview(){
+    var checked = form.querySelector('input[name="color"]:checked');
+    previewCover.style.background = colorOf(checked ? checked.value : COLORS[0].id).bg;
+    previewTitle.textContent = titleInput.value.trim() || "タイトル";
+    previewMotif.setAttribute("href", "#" + MOTIFS[stories.length % MOTIFS.length]);
+  }
+  swatches.addEventListener("change", updatePreview);
+  titleInput.addEventListener("input", updatePreview);
+
+  var dateInput = document.getElementById("f-date");
+  function todayValue(){
+    var now = new Date();
+    return now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0");
+  }
+  dateInput.value = todayValue();
+
+  var pdfInput = document.getElementById("f-pdf");
+  var fileName = document.getElementById("file-name");
+  pdfInput.addEventListener("change", function(){
+    fileName.textContent = pdfInput.files && pdfInput.files[0]
+      ? pdfInput.files[0].name
+      : "まだ選ばれていません";
+  });
+
+  var formError = document.getElementById("form-error");
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var title = titleInput.value.trim();
+    var author = document.getElementById("f-author").value.trim();
+    var synopsis = document.getElementById("f-synopsis").value.trim();
+    var colorEl = form.querySelector('input[name="color"]:checked');
+    if (!title || !author){
+      formError.textContent = "タイトルと作者名を書いてから綴じてください。";
+      formError.classList.add("show");
+      document.getElementById(!title ? "f-title" : "f-author").focus();
+      return;
+    }
+    formError.classList.remove("show");
+    var pdfFile = pdfInput.files && pdfInput.files[0] ? pdfInput.files[0] : null;
+    var selectedPdfName = pdfFile ? pdfFile.name : "";
+    var saved = null;
+    try {
+      var pdfBase64 = "";
+      if (pdfFile) {
+        var buf = await pdfFile.arrayBuffer();
+        var bytes = new Uint8Array(buf); var bin = "";
+        for (var i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        pdfBase64 = btoa(bin);
+      }
+      var relayBase = location.protocol.indexOf("http") === 0 ? "" : "http://127.0.0.1:3000";
+      var res = await fetch(relayBase + "/api/novels/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title, author: author, createdDate: dateInput.value,
+          synopsis: synopsis, pdfName: selectedPdfName, pdfBase64: pdfBase64
+        })
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (res.ok && data.ok) saved = data;
+      else if (res.status !== 404) showToast("保存に失敗しました: " + (data.error || res.status), 5600);
+    } catch (err) { /* 中継サーバー未起動時は画面内表示のみ */ }
+    stories.unshift({
+      title: title,
+      author: author,
+      date: dateInput.value,
+      color: colorEl ? colorEl.value : COLORS[0].id,
+      motif: MOTIFS[stories.length % MOTIFS.length],
+      sample: false,
+      synopsis: synopsis || "新しく綴じられた一編。あらすじはこれから書き加えられます。",
+      body: synopsis || "新しく綴じられた一編です。本文はPDFの接続後にここから読めるようになります。",
+      pdfName: selectedPdfName,
+      url: saved && saved.driveUrl ? saved.driveUrl : ""
+    });
+    render();
+    form.reset();
+    dateInput.value = todayValue();
+    var firstRadio = form.querySelector('input[name="color"]');
+    if (firstRadio) firstRadio.checked = true;
+    fileName.textContent = "まだ選ばれていません";
+    updatePreview();
+
+    var featured = list.querySelector(".featured");
+    if (featured){
+      featured.classList.add("just-added");
+      featured.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    if (saved && selectedPdfName){
+      showToast("「" + title + "」のPDFを保存しました（公開状態：準備中）", 5600);
+    } else if (selectedPdfName){
+      showToast("「" + title + "」をノートに綴じました。" + PDF_STATUS_TOAST, 5600);
+    } else {
+      showToast("「" + title + "」をノートに綴じました");
+    }
+  });
+
+  render();
+  updatePreview();
+})();
+</script>
+</body>
+</html>
