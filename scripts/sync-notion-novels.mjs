@@ -8,7 +8,8 @@ const dataSourceId =
   '4390b3bf-0485-8141-856d-000b298305af';
 
 if (!token) {
-  throw new Error('NOTION_TOKEN が設定されていません。');
+  console.log('NOTION_TOKEN 未設定のため、既存の data/novels.json のまま公開します。');
+  process.exit(0);
 }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
