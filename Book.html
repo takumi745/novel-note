@@ -698,10 +698,11 @@
         }
         pdfBase64 = btoa(bin);
       }
+      var REGISTER_ENDPOINT = "https://script.google.com/macros/s/AKfycbynayor_yq2eIi8KKMwGOsV1TzHeX7tWKiQE0XsoaBilLAFgY7S7qw3si66AXDnUO7NHA/exec"; // Apps ScriptのウェブアプリURLを入れると、公開URLから登録できます
       var relayBase = location.protocol.indexOf("http") === 0 ? "" : "http://127.0.0.1:3000";
-      var res = await fetch(relayBase + "/api/novels/register", {
+      var res = await fetch(REGISTER_ENDPOINT || (relayBase + "/api/novels/register"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": REGISTER_ENDPOINT ? "text/plain" : "application/json" },
         body: JSON.stringify({
           title: title, author: author, createdDate: dateInput.value,
           synopsis: synopsis, pdfName: selectedPdfName, pdfBase64: pdfBase64
